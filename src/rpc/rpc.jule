@@ -2,10 +2,34 @@
 use "std/encoding/json"
 use "std/fmt"
 use "std/conv"
+use "std/bytes"
+
+
+struct BaseMessage {
+    Method: str `json:"Method"`
+}
 
 fn Encode_message[T](msg:T): str {
     let content = json::Encode(msg) else { panic(fmt::Sprint("Error on JSON Encode: ",error)) };
     
     
     ret "Content-Length: " + conv::Itoa(len(content)) +"\r\n\r\n" + str(content)
+}
+
+fn Decode_message(mut msg: []byte)!: (str, []byte) {
+    let (header,mut content,found) = bytes::Cut(msg,[]byte(['\r','\n','\r','\n']))
+    if !found {
+        error("Did not find separator")
+        ret "",nil
+    }
+    
+    let content_length_bytes = header[len("Content-Length: "):]
+    let content_length = conv::Atoi(str(content_length_bytes)) else { error(error) }
+    
+    let mut base_message: BaseMessage
+    
+    json::Decode(content[:content_length],&base_message) else { error(error) }
+    
+    
+    ret base_message.Method, content[:content_length]
 }

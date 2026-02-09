@@ -17,3 +17,22 @@ fn test_encode(t: &testing::T) {
         t.Errorf("Expected and Actual are different");
     }
 }
+
+#test
+fn test_decode(t: &testing::T) {
+    let incoming_message = "Content-Length: 15\r\n\r\n{\"Method\":\"hi\"}"
+    let (method,content) = rpc::Decode_message([]byte(incoming_message)) else {
+        t.Errorf("Erro")
+        use "",nil
+        }
+    let content_length = len(content)
+    
+    if content_length != 15 {
+        t.Errorf("Expected Content-length = 15, Got ",content_length )
+    }
+    
+    if method != "hi" {
+        t.Errorf(`Expected method = "hi", Got `,method )
+    }
+
+}
