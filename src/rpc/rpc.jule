@@ -1,0 +1,11 @@
+
+use "std/encoding/json"
+use "std/fmt"
+use "std/conv"
+
+fn Encode_message[T](msg:T): str {
+    let content = json::Encode(msg) else { panic(fmt::Sprint("Error on JSON Encode: ",error)) };
+    
+    
+    ret "Content-Length: " + conv::Itoa(len(content)) +"\r\n\r\n" + str(content)
+}

@@ -1,4 +1,6 @@
 
+use "jule_lsp/tests"
+
 fn main() {
-    println("Olá Jule!")
+    //tests::test_encode()
 }

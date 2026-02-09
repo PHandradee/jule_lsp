@@ -1,0 +1,19 @@
+use "std/testing"
+use "jule_lsp/src/rpc"
+
+
+struct EncodingExample {
+    Testing: bool
+}
+
+#test
+fn test_encode(t: &testing::T) {
+    let expected = "Content-Length: 16\r\n\r\n{\"Testing\":true}"
+    let actual = rpc::Encode_message(EncodingExample{Testing: true})
+    println(expected)
+    println("========")
+    println(actual)
+    if expected != actual {
+        t.Errorf("Expected and Actual are different");
+    }
+}
