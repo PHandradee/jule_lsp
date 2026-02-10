@@ -33,3 +33,23 @@ fn Decode_message(mut msg: []byte)!: (str, []byte) {
     
     ret base_message.Method, content[:content_length]
 }
+
+//type SplitFunc: fn(mut data: []byte, atEOF: bool)!: (advance: int, token: []byte)
+
+fn Split(mut data: []byte, _: bool)!: (advance: int, token: []byte) {
+    let (header,mut content,found) = bytes::Cut(data,[]byte(['\r','\n','\r','\n']))
+    if !found {
+        ret 0,nil
+    }
+    
+    let content_length_bytes = header[len("Content-Length: "):]
+    let content_length = conv::Atoi(str(content_length_bytes)) else { error(error) }
+    
+    if len(content) < content_length {
+        ret 0,nil
+    }
+    
+    let total_length = len(header) + 4 + content_length
+        
+    ret total_length, data[:total_length]
+}
