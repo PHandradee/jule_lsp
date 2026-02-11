@@ -1,0 +1,14 @@
+
+struct DefinitionRequest  {
+    Request: any
+    Params: DefinitionParams `json:"params"`
+}
+
+struct DefinitionParams  {
+    TextDocumentPositionParams: any
+}
+
+struct DefinitionResponse  {
+    Response: any
+    Result: Location `json:"result"`
+}

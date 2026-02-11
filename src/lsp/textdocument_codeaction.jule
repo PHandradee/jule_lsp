@@ -1,0 +1,32 @@
+
+struct CodeActionRequest  {
+    Request: any
+    Params: TextDocumentCodeActionParams `json:"params"`
+}
+
+struct TextDocumentCodeActionParams  {
+    TextDocument: TextDocumentIdentifier `json:"textDocument"`
+    Range:        Range                  `json:"range"`
+    Context :     CodeActionContext      `json:"context"`
+}
+
+struct TextDocumentCodeActionResponse  {
+    Response: any
+    Result: []CodeAction `json:"result"`
+}
+
+struct CodeActionContext  {
+    // Add fields for CodeActionContext as needed
+}
+
+struct CodeAction  {
+    Title:   str         `json:"title"`
+    Edit:    *WorkspaceEdit `json:"edit,omitempty"`
+    Command: *Command       `json:"command,omitempty"`
+}
+
+struct Command  {
+    Title:     str        `json:"title"`
+    Command:   str        `json:"command"`
+    //Arguments: []interface{} `json:"arguments,omitempty"`
+}

@@ -1,0 +1,60 @@
+
+struct TextDocumentItem  {
+    /**
+     * The text document's URI.
+     */
+    URI: str `json:"uri"`
+
+    /**
+     * The text document's language identifier.
+     */
+    LanguageID: str `json:"languageId"`
+
+    /**
+     * The version number of this document (it will increase after each
+     * change, including undo/redo).
+     */
+    Version: int `json:"version"`
+
+    /**
+     * The content of the opened text document.
+     */
+    Text: str `json:"text"`
+}
+
+struct TextDocumentIdentifier  {
+    URI: str `json:"uri"`
+}
+
+struct VersionTextDocumentIdentifier  {
+    TextDocumentIdentifier: any
+    Version: int `json:"version"`
+}
+
+struct TextDocumentPositionParams  {
+    TextDocument: TextDocumentIdentifier `json:"textDocument"`
+    Position:     Position               `json:"position"`
+}
+
+struct Position  {
+    Line:      int `json:"line"`
+    Character: int `json:"character"`
+}
+
+struct Location  {
+    URI:   str `json:"uri"`
+    Range: Range  `json:"range"`
+}
+
+struct Range  {
+    Start: Position `json:"start"`
+    End:   Position `json:"end"`
+}
+struct WorkspaceEdit  {
+    Changes: map[str][]TextEdit `json:"changes"`
+}
+
+struct TextEdit  {
+    Range:   Range  `json:"range"`
+    NewText: str `json:"newText"`
+}

@@ -1,0 +1,9 @@
+
+struct DidOpenTextDocumentNotification  {
+    Notification: any
+    Params: DidOpenTextDocumentParams `json:"params"`
+}
+
+struct DidOpenTextDocumentParams  {
+    TextDocument: TextDocumentItem `json:"textDocument"`
+}

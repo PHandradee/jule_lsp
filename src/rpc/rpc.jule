@@ -6,7 +6,7 @@ use "std/bytes"
 
 
 struct BaseMessage {
-    Method: str `json:"Method"`
+    Method: str `json:"method"`
 }
 
 fn Encode_message[T](msg:T): str {

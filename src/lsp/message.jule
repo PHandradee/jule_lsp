@@ -1,0 +1,21 @@
+struct Request  {
+    RPC:    str `json:"jsonrpc"`
+    ID:     int `json:"id"`
+    Method: str `json:"method"`
+
+    // We will just specify the type of the params in all the Request types
+    // Params ...
+}
+
+struct Response  {
+    RPC: str     `json:"jsonrpc"`
+    ID:  int    `json:"id,omitempty"`
+
+    // Result
+    // Error
+}
+
+struct Notification  {
+    RPC:    str `json:"jsonrpc"`
+    Method: str `json:"method"`
+}

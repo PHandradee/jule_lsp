@@ -1,0 +1,19 @@
+
+struct TextDocumentDidChangeNotification  {
+    Notification: any
+    Params: DidChangeTextDocumentParams `json:"params"`
+}
+
+struct DidChangeTextDocumentParams  {
+    TextDocument:   VersionTextDocumentIdentifier    `json:"textDocument"`
+    ContentChanges: []TextDocumentContentChangeEvent `json:"contentChanges"`
+}
+
+/**
+ * An event describing a change to a text document. If only a text is provided
+ * it is considered to be the full content of the document.
+ */
+struct TextDocumentContentChangeEvent  {
+    // The new text of the whole document.
+    Text: str `json:"text"`
+}

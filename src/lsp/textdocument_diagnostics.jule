@@ -1,0 +1,17 @@
+
+struct PublishDiagnosticsNotification  {
+    Notification: any
+    Params: PublishDiagnosticsParams `json:"params"`
+}
+
+struct PublishDiagnosticsParams  {
+    URI:         str       `json:"uri"`
+    Diagnostics: []Diagnostic `json:"diagnostics"`
+}
+
+struct Diagnostic  {
+    Range:    Range  `json:"range"`
+    Severity: int    `json:"severity"`
+    Source:   str `json:"source"`
+    Message:  str `json:"message"`
+}

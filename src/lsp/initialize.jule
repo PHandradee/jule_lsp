@@ -1,0 +1,63 @@
+
+
+struct InitializeRequest {
+    RPC:    str `json:"jsonrpc"`
+    ID:     int `json:"id"`
+    Method: str `json:"method"`
+    Params: InitializeRequestParams `json:"params"`
+}
+
+struct InitializeRequestParams  {
+    ClientInfo: ClientInfo `json:"clientInfo"`
+    // ... there's tons more that goes here
+}
+
+struct ClientInfo  {
+    Name:    str `json:"name"`
+    Version: str `json:"version"`
+}
+
+struct InitializeResponse  {
+    RPC:    str `json:"jsonrpc"`
+    ID:     int `json:"id"`
+    Result: InitializeResult `json:"result"`
+}
+
+struct InitializeResult  {
+    Capabilities: ServerCapabilities `json:"capabilities"`
+    ServerInfo:   ServerInfo         `json:"serverInfo"`
+}
+
+struct ServerCapabilities  {
+    TextDocumentSync: int `json:"textDocumentSync"`
+
+    HoverProvider:      bool           `json:"hoverProvider"`
+    DefinitionProvider: bool           `json:"definitionProvider"`
+    CodeActionProvider: bool           `json:"codeActionProvider"`
+    //CompletionProvider: map[str]str    `json:"completionProvider"`
+}
+
+struct ServerInfo  {
+    Name:    str `json:"name"`
+    Version: str `json:"version"`
+}
+
+fn NewInitializeResponse(id: int): InitializeResponse {
+    ret InitializeResponse{
+        RPC: "2.0",
+        ID:  id,
+        Result: InitializeResult{
+            Capabilities: ServerCapabilities{
+                TextDocumentSync:   1,
+                HoverProvider:      true,
+                DefinitionProvider: true,
+                CodeActionProvider: true,
+                //CompletionProvider: map[str]str{},
+            },
+            ServerInfo: ServerInfo{
+                Name:    "jule-lsp",
+                Version: "0.0.1",
+            },
+        },
+    }
+}

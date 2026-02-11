@@ -1,0 +1,19 @@
+struct CompletionRequest  {
+    Request: any
+    Params: CompletionParams `json:"params"`
+}
+
+struct CompletionParams  {
+    TextDocumentPositionParams: any
+}
+
+struct CompletionResponse  {
+    Response: any
+    Result: []CompletionItem `json:"result"`
+}
+
+struct CompletionItem  {
+    Label:         str `json:"label"`
+    Detail:       str `json:"detail"`
+    Documentation: str `json:"documentation"`
+}

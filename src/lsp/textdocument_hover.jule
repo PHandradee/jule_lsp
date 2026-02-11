@@ -1,0 +1,18 @@
+
+struct HoverRequest  {
+    Request: any
+    Params: HoverParams `json:"params"`
+}
+
+struct HoverParams  {
+    TextDocumentPositionParams: any
+}
+
+struct HoverResponse  {
+    Response: any
+    Result: HoverResult `json:"result"`
+}
+
+struct HoverResult  {
+    Contents: str `json:"contents"`
+}
