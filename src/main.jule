@@ -14,6 +14,7 @@ use "std/fmt"
 
 async fn main() {
     mut logger := new(Logger,new_logger("D:\\jule-projects\\jule_lsp\\log.txt"))
+    defer { logger.close() }
     logger.writef("Olá Olá")
     
     let mut scanner = bufio::Scanner.New(os::Stdin())
