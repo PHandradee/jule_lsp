@@ -20,8 +20,8 @@ async fn main() {
     let mut scanner = bufio::Scanner.New(os::Stdin())
     scanner.Split(rpc::Split)
     
-    //let scan = scanner.Scan().await!
-    let mut counter = 0;
+    let mut current_state: analysis::State 
+    
     for  {
         let ok = scanner.Scan().await!
         if !ok {
@@ -30,17 +30,13 @@ async fn main() {
         let mut msg = scanner.Token()
         let (method,contents) = rpc::Decode_message(msg)!
 
-        handle_message(logger,method, contents)
-        if counter >= 250 {
-            break 
-        }
-        counter += 1
+        handle_message(logger,current_state, method, contents)
         
     }
     
 }
 
-fn handle_message(mut logger: &Logger, method: str, contents: []byte) {
+fn handle_message(mut logger: &Logger,mut state: analysis::State, method: str, contents: []byte) {
     logger.writef("Received msg with method: " + method)
     
     match method {
@@ -57,6 +53,14 @@ fn handle_message(mut logger: &Logger, method: str, contents: []byte) {
         write_response(msg)
 
         logger.writef("Sent the reply")
+    |   "textDocument/didOpen":
+        let mut request: lsp::DidOpenTextDocumentNotification
+        json::Decode(contents,&request)!
+        
+        
+        state.OpenDocument(request.Params.TextDocument.URI,request.Params.TextDocument.Text)
+        logger.writef("Opened: " + request.Params.TextDocument.URI + " " + request.Params.TextDocument.Text)
+        
     }
 }
 

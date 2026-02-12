@@ -1,0 +1,17 @@
+
+struct State  {
+    // Map of file names to contents
+    Documents: map[str]str
+}
+
+fn NewState(): State {
+    ret State{Documents: map[str]str{}}
+}
+
+impl State {
+    fn OpenDocument(mut *self,document: str,  text: str)  {
+        self.Documents[document] = text
+    }
+}
+
+

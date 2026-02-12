@@ -1,6 +1,7 @@
 
 struct DidOpenTextDocumentNotification  {
-    Notification: any
+    RPC:    str `json:"jsonrpc"`
+    Method: str `json:"method"`
     Params: DidOpenTextDocumentParams `json:"params"`
 }
 
