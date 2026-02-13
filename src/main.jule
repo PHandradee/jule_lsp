@@ -23,12 +23,13 @@ async fn main() {
     let mut current_state: analysis::State 
     
     for  {
-        let ok = scanner.Scan().await!
+        let ok = scanner.Scan().await
         if !ok {
             break
         }
+
         let mut msg = scanner.Token()
-        let (method,contents) = rpc::Decode_message(msg)!
+        let (method,contents) = rpc::Decode_message(msg) else {  use "",nil }
 
         handle_message(logger,current_state, method, contents)
         
@@ -42,7 +43,7 @@ fn handle_message(mut logger: &Logger,mut state: analysis::State, method: str, c
     match method {
     |   "initialize":
         let mut request: lsp::InitializeRequest
-        json::Decode(contents,&request)!
+        json::Decode(contents,&request) else {logger.writef("Error on decode, line, 43")}
 
         logger.writef("Connected to: " +
             request.Params.ClientInfo.Name +
@@ -51,21 +52,38 @@ fn handle_message(mut logger: &Logger,mut state: analysis::State, method: str, c
         // hey... let's reply!
         msg := lsp::NewInitializeResponse(request.ID)
         write_response(msg)
-
         logger.writef("Sent the reply")
+        
     |   "textDocument/didOpen":
         let mut request: lsp::DidOpenTextDocumentNotification
-        json::Decode(contents,&request)!
-        
-        
+        json::Decode(contents,&request) else {logger.writef("Error on decode, line, 56")}
         state.OpenDocument(request.Params.TextDocument.URI,request.Params.TextDocument.Text)
-        logger.writef("Opened: " + request.Params.TextDocument.URI + " " + request.Params.TextDocument.Text)
+        logger.writef("textDocument/didOpen: " + request.Params.TextDocument.URI + " " + request.Params.TextDocument.Text)
         
+    |   "textDocument/didChange":
+        let mut request: lsp::TextDocumentDidChangeNotification
+        json::Decode(contents,&request) else {logger.writef("Error on decode, line, 62")}
+        
+        let changes_json = json::Encode(request.Params.ContentChanges) else {use nil}
+        logger.writef(
+            "textDocument/didChange: "
+            + request.Params.TextDocument.URI
+            + " "
+            + str(changes_json))
+
+        for _, change in request.Params.ContentChanges {
+        //    logger.writef(
+        //"change[" + fmt::Sprintf("%d", i) + "]: " + change.Text)
+            state.UpdateDocument(request.Params.TextDocument.URI,change.Text )
+        }
     }
 }
 
-fn new_logger(filename: str): Logger {
-    let mut file = os::OpenFile(filename, os::O_CREATE|os::O_WRONLY|os::O_APPEND, 0o666)!
+fn new_logger(filename: str)!: Logger {
+    let mut file = os::OpenFile(filename,
+                     os::O_CREATE|os::O_WRONLY|os::O_APPEND,
+                     0o666) else { error(error) }
+
     ret Logger{file: file}
 }
 

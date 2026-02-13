@@ -27,7 +27,7 @@ struct TextDocumentIdentifier  {
 }
 
 struct VersionTextDocumentIdentifier  {
-    TextDocumentIdentifier: any
+    URI: str `json:"uri"`
     Version: int `json:"version"`
 }
 

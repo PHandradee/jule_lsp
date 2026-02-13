@@ -17,39 +17,42 @@ fn Encode_message[T](msg:T): str {
 }
 
 fn Decode_message(mut msg: []byte)!: (str, []byte) {
-    let (header,mut content,found) = bytes::Cut(msg,[]byte(['\r','\n','\r','\n']))
+    let (header, mut content, found) =
+        bytes::Cut(msg, []byte(['\r','\n','\r','\n']))
+
     if !found {
         error("Did not find separator")
-        ret "",nil
     }
-    
+
     let content_length_bytes = header[len("Content-Length: "):]
+
     let content_length = conv::Atoi(str(content_length_bytes)) else { error(error) }
-    
+
     let mut base_message: BaseMessage
-    
-    json::Decode(content[:content_length],&base_message) else { error(error) }
-    
-    
+
+    json::Decode(content[:content_length], &base_message) else { error(error) }
+
     ret base_message.Method, content[:content_length]
 }
 
 //type SplitFunc: fn(mut data: []byte, atEOF: bool)!: (advance: int, token: []byte)
 
 fn Split(mut data: []byte, _: bool)!: (advance: int, token: []byte) {
-    let (header,mut content,found) = bytes::Cut(data,[]byte(['\r','\n','\r','\n']))
+    let (header, mut content, found) = bytes::Cut(data, []byte(['\r','\n','\r','\n']))
+
     if !found {
-        ret 0,nil
+        ret 0, nil
     }
-    
+
     let content_length_bytes = header[len("Content-Length: "):]
-    let content_length = conv::Atoi(str(content_length_bytes)) else { error(error) }
-    
+
+    let content_length = conv::Atoi(str(content_length_bytes)) else { error(fmt::Sprint(error)) }
+
     if len(content) < content_length {
-        ret 0,nil
+        ret 0, nil
     }
-    
+
     let total_length = len(header) + 4 + content_length
-        
+
     ret total_length, data[:total_length]
 }

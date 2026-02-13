@@ -12,6 +12,10 @@ impl State {
     fn OpenDocument(mut *self,document: str,  text: str)  {
         self.Documents[document] = text
     }
+    
+    fn UpdateDocument(mut *self, uri: str,text: str) {
+        self.Documents[uri] = text
+    }
 }
 
 
