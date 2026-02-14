@@ -1,21 +1,68 @@
+use "std/strings"
+use "std/errors"
+use "jule_lsp/src/utils"
 
-struct State  {
-    // Map of file names to contents
-    Documents: map[str]str
+// Document representa um documento aberto no editor
+struct Document {
+    URI: str
+    Content: str
+    Version: int
 }
 
+// State mantém o estado do LSP
+struct State {
+    mut documents: map[str]Document
+}
+
+// CORREÇÃO: Construtor para inicializar o State
 fn NewState(): State {
-    ret State{Documents: map[str]str{}}
+    ret State{
+        documents: map[str]Document{}
+    }
 }
 
 impl State {
-    fn OpenDocument(mut *self,document: str,  text: str)  {
-        self.Documents[document] = text
+    // OpenDocument adiciona um novo documento ao estado
+    fn OpenDocument(mut *self, uri: str, content: str, mut logger: &utils::Logger)! {
+        logger.Writef("State.OpenDocument called for: " + uri)
+        
+        let doc = Document{
+            URI: uri,
+            Content: content,
+            Version: 1
+        }
+        
+        self.documents[uri] = doc
+        logger.Writef("Document stored in map")
     }
     
-    fn UpdateDocument(mut *self, uri: str,text: str) {
-        self.Documents[uri] = text
+    // UpdateDocument atualiza o conteúdo de um documento existente
+    fn UpdateDocument(mut *self, uri: str, content: str, mut logger: &utils::Logger)! {
+        logger.Writef("State.UpdateDocument called for: " + uri)
+        
+        let doc = Document{
+            URI: uri,
+            Content: content,
+            Version: self.get_next_version(uri)
+        }
+        
+        self.documents[uri] = doc
+    }
+    
+    // GetDocument recupera um documento pelo URI
+    fn GetDocument(*self, uri: str)!: Document {
+        let doc = self.documents[uri]
+        ret doc
+    }
+    
+    // CloseDocument remove um documento do estado
+    fn CloseDocument(mut *self, uri: str)! {
+        delete(self.documents, uri)
+    }
+    
+    // Helper para incrementar versão
+    fn get_next_version(*self, uri: str): int {
+        let existing = self.documents[uri]
+        ret existing.Version + 1
     }
 }
-
-

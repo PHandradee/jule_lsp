@@ -1,109 +1,152 @@
-
-use "jule_lsp/tests"
 use "std/bufio"
 use "std/os"
 use "std/io"
+use "std/strings"
+use "std/encoding/json"
+use "std/fmt"
+use "std/errors"
+use "std/conv"
+
+// Módulos locais
 use "jule_lsp/src/rpc"
 use "jule_lsp/src/analysis"
 use "jule_lsp/src/lsp"
-use "std/strings"
-use "std/jule/log"
-use "std/encoding/json"
-use "std/fmt"
-
+use "jule_lsp/src/utils"
 
 async fn main() {
-    mut logger := new(Logger,new_logger("D:\\jule-projects\\jule_lsp\\log.txt"))
-    defer { logger.close() }
-    logger.writef("Olá Olá")
+    mut logger := new(utils::Logger,utils::New_logger("D:\\jule-projects\\jule_lsp\\log.txt"))
+    defer { logger.Close() }
+    logger.Writef("=== LSP Server Started ===")
     
     let mut scanner = bufio::Scanner.New(os::Stdin())
     scanner.Split(rpc::Split)
     
-    let mut current_state: analysis::State 
+    let mut current_state: analysis::State = analysis::NewState()
     
-    for  {
-        let ok = scanner.Scan().await
-        if !ok {
+    for {
+        let scanned = scanner.Scan().await else { 
+            logger.Writef(fmt::Sprint("Failed on Scan: ", error))
+            continue 
+        }
+        if !scanned {
+            logger.Writef("Scanner returned false, breaking loop")
             break
         }
 
         let mut msg = scanner.Token()
-        let (method,contents) = rpc::Decode_message(msg) else {  use "",nil }
-
-        handle_message(logger,current_state, method, contents)
+        logger.Writef("Raw message received, length: " + conv::Itoa(len(msg)))
         
-    }
-    
-}
+        let (method, contents) = rpc::Decode_message(msg) else {
+            logger.Writef(fmt::Sprint("Failed to decode message: ", error))
+            continue
+        }
 
-fn handle_message(mut logger: &Logger,mut state: analysis::State, method: str, contents: []byte) {
-    logger.writef("Received msg with method: " + method)
-    
-    match method {
-    |   "initialize":
-        let mut request: lsp::InitializeRequest
-        json::Decode(contents,&request) else {logger.writef("Error on decode, line, 43")}
-
-        logger.writef("Connected to: " +
-            request.Params.ClientInfo.Name +
-            request.Params.ClientInfo.Version)
-
-        // hey... let's reply!
-        msg := lsp::NewInitializeResponse(request.ID)
-        write_response(msg)
-        logger.writef("Sent the reply")
+        logger.Writef("Method: " + method)
         
-    |   "textDocument/didOpen":
-        let mut request: lsp::DidOpenTextDocumentNotification
-        json::Decode(contents,&request) else {logger.writef("Error on decode, line, 56")}
-        state.OpenDocument(request.Params.TextDocument.URI,request.Params.TextDocument.Text)
-        logger.writef("textDocument/didOpen: " + request.Params.TextDocument.URI + " " + request.Params.TextDocument.Text)
-        
-    |   "textDocument/didChange":
-        let mut request: lsp::TextDocumentDidChangeNotification
-        json::Decode(contents,&request) else {logger.writef("Error on decode, line, 62")}
-        
-        let changes_json = json::Encode(request.Params.ContentChanges) else {use nil}
-        logger.writef(
-            "textDocument/didChange: "
-            + request.Params.TextDocument.URI
-            + " "
-            + str(changes_json))
-
-        for _, change in request.Params.ContentChanges {
-        //    logger.writef(
-        //"change[" + fmt::Sprintf("%d", i) + "]: " + change.Text)
-            state.UpdateDocument(request.Params.TextDocument.URI,change.Text )
+        handle_message(logger, current_state, method, contents) else {
+            logger.Writef(fmt::Sprint("Error handling message: ", error))
+            send_error_response(method, fmt::Sprint(error)) else {
+                logger.Writef(fmt::Sprint("Failed to send error response: ", error))
+            }
         }
     }
+    
+    logger.Writef("=== LSP Server Ended ===")
 }
 
-fn new_logger(filename: str)!: Logger {
-    let mut file = os::OpenFile(filename,
-                     os::O_CREATE|os::O_WRONLY|os::O_APPEND,
-                     0o666) else { error(error) }
-
-    ret Logger{file: file}
+fn handle_message(mut logger: &utils::Logger, mut state: analysis::State, method: str, contents: []byte)! {
+    match method {
+    | "initialize":
+        handle_initialize(logger, contents)?
+        
+    | "initialized":
+        logger.Writef("Client initialized")
+        
+    | "textDocument/didOpen":
+        logger.Writef("Handling didOpen...")
+        handle_did_open(logger, state, contents)?
+        logger.Writef("didOpen handled successfully")
+        
+    | "textDocument/didChange":
+        logger.Writef("Handling didChange...")
+        handle_did_change(logger, state, contents)?
+        logger.Writef("didChange handled successfully")
+        
+    | "textDocument/didClose":
+        logger.Writef("textDocument/didClose received")
+        
+    | "shutdown":
+        logger.Writef("Shutdown requested")
+        send_empty_response()?
+        os::Exit(0)
+        
+    | "exit":
+        logger.Writef("Exit requested")
+        os::Exit(0)
+        
+    |:
+        logger.Writef("Unknown method: " + method)
+    }
 }
 
-fn write_response[T](msg: T) {
-    reply := rpc::Encode_message(msg)
-    os::Stdout().WriteSync([]byte(reply))!
-}
-
-
-struct Logger {
-    mut file: &os::File
-}
-
-impl Logger {
-    fn close(mut &self) {
-        self.file.CloseSync()!
+fn handle_initialize(mut logger: &utils::Logger, contents: []byte)! {
+    let mut request: lsp::InitializeRequest
+    json::Decode(contents, &request) else {
+        error(errors::New(fmt::Sprint("Failed to decode initialize request: ", error)))
     }
 
-    fn writef(mut &self,mut msg: str) {
-        msg += "\n"
-        self.file.WriteSync([]byte(msg))!
-    }
+    logger.Writef("Connected to: " + request.Params.ClientInfo.Name + " v" + request.Params.ClientInfo.Version)
+
+    let response = lsp::NewInitializeResponse(request.ID)
+    write_response(response)?
+    logger.Writef("Initialize response sent")
 }
+
+fn handle_did_open(mut logger: &utils::Logger, mut state: analysis::State, contents: []byte)! {
+    logger.Writef("Decoding didOpen notification...")
+    
+    let mut request: lsp::DidOpenTextDocumentNotification
+    json::Decode(contents, &request) else {
+        error(errors::New(fmt::Sprint("Failed to decode didOpen: ", error)))
+    }
+    
+    logger.Writef("Opening document: " + request.Params.TextDocument.URI)
+    
+    state.OpenDocument(request.Params.TextDocument.URI, request.Params.TextDocument.Text,logger)?
+    
+    logger.Writef("Document opened successfully")
+}
+
+fn handle_did_change(mut logger: &utils::Logger, mut state: analysis::State, contents: []byte)! {
+    logger.Writef("Decoding didChange notification...")
+    
+    let mut request: lsp::TextDocumentDidChangeNotification
+    json::Decode(contents, &request) else {
+        error(errors::New(fmt::Sprint("Failed to decode didChange: ", error)))
+    }
+    
+    logger.Writef("Changing document: " + request.Params.TextDocument.URI)
+    
+    for i, change in request.Params.ContentChanges {
+        logger.Writef(fmt::Sprint("Applying change ", i))
+        state.UpdateDocument(request.Params.TextDocument.URI, change.Text, logger)?
+    }
+    
+    logger.Writef("Document changed successfully")
+}
+
+fn send_error_response(method: str, error_msg: str)! {
+    let error_json = fmt::Sprint(`{"jsonrpc":"2.0","error":{"code":-32603,"message":"`, error_msg, `"},"id":null}`)
+    os::Stdout().WriteSync([]byte(error_json))?
+}
+
+fn send_empty_response()! {
+    let response = `{"jsonrpc":"2.0","result":null,"id":null}`
+    os::Stdout().WriteSync([]byte(response))?
+}
+
+fn write_response[T](msg: T)! {
+    let reply = rpc::Encode_message(msg)
+    os::Stdout().WriteSync([]byte(reply))?
+}
+

@@ -1,58 +1,89 @@
-
 use "std/encoding/json"
 use "std/fmt"
 use "std/conv"
 use "std/bytes"
-
+use "std/errors"
 
 struct BaseMessage {
+    JsonRPC: str `json:"jsonrpc"`
     Method: str `json:"method"`
+    ID: int `json:"id"`
 }
 
-fn Encode_message[T](msg:T): str {
-    let content = json::Encode(msg) else { panic(fmt::Sprint("Error on JSON Encode: ",error)) };
+fn Encode_message[T](msg: T): str {
+    let content = json::Encode(msg) else { 
+        panic(fmt::Sprint("Failed to encode JSON: ", error))
+    }
     
-    
-    ret "Content-Length: " + conv::Itoa(len(content)) +"\r\n\r\n" + str(content)
+    let content_str = str(content)
+    let header = "Content-Length: " + conv::Itoa(len(content_str)) + "\r\n\r\n"
+    ret header + content_str
 }
 
 fn Decode_message(mut msg: []byte)!: (str, []byte) {
-    let (header, mut content, found) =
-        bytes::Cut(msg, []byte(['\r','\n','\r','\n']))
-
+    let separator = []byte(['\r', '\n', '\r', '\n'])
+    let (header, mut content, found) = bytes::Cut(msg, separator)
+    
     if !found {
-        error("Did not find separator")
+        error(errors::New("Header separator not found"))
     }
-
-    let content_length_bytes = header[len("Content-Length: "):]
-
-    let content_length = conv::Atoi(str(content_length_bytes)) else { error(error) }
-
-    let mut base_message: BaseMessage
-
-    json::Decode(content[:content_length], &base_message) else { error(error) }
-
-    ret base_message.Method, content[:content_length]
+    
+    let prefix = []byte("Content-Length: ")
+    if !bytes::HasPrefix(header, prefix) {
+        error(errors::New("Invalid header: missing Content-Length"))
+    }
+    
+    let length_bytes = header[len(prefix):]
+    let content_length = conv::Atoi(str(length_bytes)) else {
+        error(errors::New(fmt::Sprint("Invalid Content-Length: ", error)))
+    }
+    
+    if len(content) < content_length {
+        error(errors::New("Incomplete message"))
+    }
+    
+    let mut json_content = content[:content_length]
+    let mut base_msg: BaseMessage
+    
+    json::Decode(json_content, &base_msg) else {
+        error(errors::New(fmt::Sprint("Failed to decode JSON: ", error)))
+    }
+    
+    ret base_msg.Method, json_content
 }
 
-//type SplitFunc: fn(mut data: []byte, atEOF: bool)!: (advance: int, token: []byte)
-
-fn Split(mut data: []byte, _: bool)!: (advance: int, token: []byte) {
-    let (header, mut content, found) = bytes::Cut(data, []byte(['\r','\n','\r','\n']))
-
-    if !found {
+fn Split(mut data: []byte, atEOF: bool)!: (advance: int, token: []byte) {
+    let separator = []byte(['\r', '\n', '\r', '\n'])
+    let header_end = bytes::Index(data, separator)
+    
+    if header_end == -1 {
+        if atEOF && len(data) > 0 {
+            error(errors::New("Incomplete header at EOF"))
+        }
         ret 0, nil
     }
-
-    let content_length_bytes = header[len("Content-Length: "):]
-
-    let content_length = conv::Atoi(str(content_length_bytes)) else { error(fmt::Sprint(error)) }
-
-    if len(content) < content_length {
+    
+    let header = data[:header_end]
+    let prefix = []byte("Content-Length: ")
+    
+    if !bytes::HasPrefix(header, prefix) {
+        if atEOF {
+            error(errors::New("Invalid header format"))
+        }
         ret 0, nil
     }
-
-    let total_length = len(header) + 4 + content_length
-
-    ret total_length, data[:total_length]
+    
+    let length_bytes = header[len(prefix):]
+    let content_length = conv::Atoi(str(length_bytes)) else {
+        error(errors::New("Invalid Content-Length"))
+    }
+    
+    let header_total_len = header_end + len(separator)
+    let mut total_message_len = header_total_len + content_length
+    
+    if len(data) < total_message_len {
+        ret 0, nil
+    }
+    
+    ret total_message_len, data[:total_message_len]
 }
