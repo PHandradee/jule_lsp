@@ -1,0 +1,28 @@
+use "std/bufio"
+use "std/os"
+use "std/io"
+use "std/strings"
+use "std/encoding/json"
+use "std/fmt"
+use "std/errors"
+use "std/conv"
+
+struct Logger {
+    mut file: &os::File
+}
+
+impl Logger {
+    fn Close(mut &self) {
+        self.file.CloseSync()!
+    }
+
+    fn Writef(mut &self, msg: str) {
+        let line = msg + "\n"
+        self.file.WriteSync([]byte(line))!
+    }
+}
+
+fn New_logger(filename: str): Logger {
+    let mut file = os::OpenFile(filename, os::O_CREATE|os::O_WRONLY|os::O_APPEND, 0o666)!
+    ret Logger{file: file}
+}
