@@ -1,18 +1,22 @@
 
 struct HoverRequest  {
-    Request: any
+    RPC:    str `json:"jsonrpc"`
+    ID:     int `json:"id"`
+    Method: str `json:"method"`
     Params: HoverParams `json:"params"`
 }
 
 struct HoverParams  {
-    TextDocumentPositionParams: any
-}
-
-struct HoverResponse  {
-    Response: any
-    Result: HoverResult `json:"result"`
+    TextDocumentPositionParams: TextDocumentPositionParams
 }
 
 struct HoverResult  {
     Contents: str `json:"contents"`
 }
+
+struct HoverResponse  {
+    RPC:    str `json:"jsonrpc"`
+    ID:     int `json:"id"`
+    Result: HoverResult `json:"result"`
+}
+
