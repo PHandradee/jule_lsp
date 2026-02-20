@@ -77,7 +77,7 @@ fn handle_message(mut logger: &utils::Logger, mut state: analysis::State, method
         
     | "textDocument/hover":
         logger.Writef("textDocument/hover received")
-        handle_hover(logger,contents)?
+        handle_hover(logger,state,contents)?
         
     | "shutdown":
         logger.Writef("Shutdown requested")
@@ -106,17 +106,14 @@ fn handle_initialize(mut logger: &utils::Logger, contents: []byte)! {
     logger.Writef("Initialize response sent")
 }
 
-fn handle_hover(mut logger: &utils::Logger, contents: []byte)! {
+fn handle_hover(mut logger: &utils::Logger,mut state: analysis::State, contents: []byte)! {
     let mut request: lsp::HoverRequest
     json::Decode(contents, &request) else {
         error(errors::New(fmt::Sprint("Failed to decode hover request: ", error)))
     }
     
-    let response = lsp::HoverResponse{
-        RPC: "2.0",
-        ID: request.ID,
-        Result: lsp::HoverResult{Contents: "Hello from Jule LSP!"},
-        }
+    let response = state.Hover(request.ID,request.Params.TextDocument.URI, request.Params.Position)
+
     write_response(response)?
     logger.Writef("Hover response sent")
 }

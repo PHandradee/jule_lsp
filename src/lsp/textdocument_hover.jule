@@ -7,7 +7,8 @@ struct HoverRequest  {
 }
 
 struct HoverParams  {
-    TextDocumentPositionParams: TextDocumentPositionParams
+    TextDocument: TextDocumentIdentifier `json:"textDocument"`
+    Position:     Position               `json:"position"`
 }
 
 struct HoverResult  {

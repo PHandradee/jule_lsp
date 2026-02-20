@@ -1,5 +1,7 @@
 use "std/strings"
 use "std/errors"
+use "std/fmt"
+use "jule_lsp/src/lsp"
 use "jule_lsp/src/utils"
 
 // Document representa um documento aberto no editor
@@ -64,5 +66,16 @@ impl State {
     fn get_next_version(*self, uri: str): int {
         let existing = self.documents[uri]
         ret existing.Version + 1
+    }
+    
+    fn Hover(*self,id: int, uri: str, position: lsp::Position): lsp::HoverResponse {
+        
+        document := self.documents[uri]
+        
+        ret lsp::HoverResponse{
+        RPC: "2.0",
+        ID: id,
+        Result: lsp::HoverResult{Contents: fmt::Sprintf("File: {}, Characters: {}",uri,len(document.Content))},
+        }
     }
 }
