@@ -1,14 +1,18 @@
 
 struct DefinitionRequest  {
-    Request: any
+    RPC:    str `json:"jsonrpc"`
+    ID:     int `json:"id"`
+    Method: str `json:"method"`
     Params: DefinitionParams `json:"params"`
 }
 
 struct DefinitionParams  {
-    TextDocumentPositionParams: any
+    TextDocument: TextDocumentIdentifier `json:"textDocument"`
+    Position:     Position               `json:"position"`
 }
 
 struct DefinitionResponse  {
-    Response: any
+    RPC: str     `json:"jsonrpc"`
+    ID:  int    `json:"id"`
     Result: Location `json:"result"`
 }
