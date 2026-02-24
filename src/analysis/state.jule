@@ -78,4 +78,25 @@ impl State {
         Result: lsp::HoverResult{Contents: fmt::Sprintf("File: {}, Characters: {}",uri,len(document.Content))},
         }
     }
+    
+    fn TextDocumentCompletion(*self, id: int, uri: str): lsp::CompletionResponse {
+        let text = self.documents[uri]
+        _ = text
+        let mut items = []lsp::CompletionItem(
+            [{
+                Label: "lspTest",
+                Detail: "This is a test from lsp-jule",
+                Documentation: "Very good to see this working",}
+            ]
+            
+            )
+            
+        ret lsp::CompletionResponse{
+            RPC: "2.0",
+            ID: id,
+            Result: items,
+            
+            }
+        
+    }
 }

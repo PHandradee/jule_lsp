@@ -79,6 +79,10 @@ fn handle_message(mut logger: &utils::Logger, mut state: analysis::State, method
         logger.Writef("textDocument/hover received")
         handle_hover(logger,state,contents)?
         
+    | "textDocument/completion":
+        logger.Writef("textDocument/completion received")
+        handle_completion(logger,state,contents)?
+        
     | "shutdown":
         logger.Writef("Shutdown requested")
         send_empty_response()?
@@ -102,7 +106,7 @@ fn handle_initialize(mut logger: &utils::Logger, contents: []byte)! {
     logger.Writef("Connected to: " + request.Params.ClientInfo.Name + " v" + request.Params.ClientInfo.Version)
 
     let response = lsp::NewInitializeResponse(request.ID)
-    write_response(response)?
+    write_response(response,logger)?
     logger.Writef("Initialize response sent")
 }
 
@@ -114,8 +118,20 @@ fn handle_hover(mut logger: &utils::Logger,mut state: analysis::State, contents:
     
     let response = state.Hover(request.ID,request.Params.TextDocument.URI, request.Params.Position)
 
-    write_response(response)?
+    write_response(response,logger)?
     logger.Writef("Hover response sent")
+}
+
+fn handle_completion(mut logger: &utils::Logger,mut state: analysis::State, contents: []byte)! {
+    let mut request: lsp::CompletionRequest
+    json::Decode(contents, &request) else {
+        error(errors::New(fmt::Sprint("Failed to decode hover request: ", error)))
+    }
+    
+    let response = state.TextDocumentCompletion(request.ID,request.Params.TextDocument.URI)
+
+    write_response(response,logger)?
+    logger.Writef("Completion response sent")
 }
 
 fn handle_did_open(mut logger: &utils::Logger, mut state: analysis::State, contents: []byte)! {
@@ -161,8 +177,9 @@ fn send_empty_response()! {
     os::Stdout().WriteSync([]byte(response))?
 }
 
-fn write_response[T](msg: T)! {
+fn write_response[T](msg: T,mut logger: &utils::Logger)! {
     let reply = rpc::Encode_message(msg)
     os::Stdout().WriteSync([]byte(reply))?
+    logger.Writef(fmt::Sprintf("Response sent: {}",reply))
 }
 

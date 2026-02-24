@@ -34,7 +34,7 @@ struct ServerCapabilities  {
     HoverProvider:      bool           `json:"hoverProvider"`
     DefinitionProvider: bool           `json:"definitionProvider"`
     CodeActionProvider: bool           `json:"codeActionProvider"`
-    //CompletionProvider: map[str]str    `json:"completionProvider"`
+    CompletionProvider: map[str]str    `json:"completionProvider"`
 }
 
 struct ServerInfo  {
@@ -43,6 +43,9 @@ struct ServerInfo  {
 }
 
 fn NewInitializeResponse(id: int): InitializeResponse {
+    
+    completionProvider := map[str]str{"resolveProvider": "false"}
+    
     ret InitializeResponse{
         RPC: "2.0",
         ID:  id,
@@ -52,7 +55,7 @@ fn NewInitializeResponse(id: int): InitializeResponse {
                 HoverProvider:      true,
                 DefinitionProvider: true,
                 CodeActionProvider: true,
-                //CompletionProvider: map[str]str{},
+                CompletionProvider: completionProvider,
             },
             ServerInfo: ServerInfo{
                 Name:    "jule-lsp",

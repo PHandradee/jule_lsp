@@ -87,3 +87,6 @@ fn Split(mut data: []byte, atEOF: bool)!: (advance: int, token: []byte) {
     
     ret total_message_len, data[:total_message_len]
 }
+
+
+lsp

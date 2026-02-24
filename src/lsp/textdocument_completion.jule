@@ -1,14 +1,18 @@
 struct CompletionRequest  {
-    Request: any
+    RPC:    str `json:"jsonrpc"`
+    ID:     int `json:"id"`
+    Method: str `json:"method"`
     Params: CompletionParams `json:"params"`
 }
 
 struct CompletionParams  {
-    TextDocumentPositionParams: any
+    TextDocument: TextDocumentIdentifier `json:"textDocument"`
+    Position:     Position               `json:"position"`
 }
 
 struct CompletionResponse  {
-    Response: any
+    RPC: str     `json:"jsonrpc"`
+    ID:  int    `json:"id"`
     Result: []CompletionItem `json:"result"`
 }
 
